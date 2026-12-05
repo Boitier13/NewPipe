@@ -53,6 +53,7 @@ import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import org.koin.core.annotation.Singleton
+import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
@@ -110,6 +111,23 @@ class VlcMediaPlayerController(
 
     @Volatile
     private var audioComponent: AudioPlayerComponent? = null
+
+    /**
+     * One shared libVLC instance for both players, so both write to the same log file.
+     * Logs go to %APPDATA%\NewPipeDesktop\vlc.log (warnings by default; set the
+     * NEWPIPE_VLC_LOG_LEVEL environment variable to 2 for debug output).
+     */
+    private val vlcFactoryLazy = lazy {
+        val logFile = File(WindowsAppPaths.appDataDir(), "vlc.log")
+        if (logFile.length() > 10L * 1024 * 1024) logFile.delete()
+        val level = System.getenv("NEWPIPE_VLC_LOG_LEVEL")?.toIntOrNull() ?: 1
+        MediaPlayerFactory(
+            "--file-logging",
+            "--logfile=${logFile.absolutePath}",
+            "--log-verbose=$level"
+        )
+    }
+    private val vlcFactory: MediaPlayerFactory by vlcFactoryLazy
 
     private val videoLock = Any()
     private val audioLock = Any()
@@ -237,7 +255,7 @@ class VlcMediaPlayerController(
         return synchronized(videoLock) {
             videoComponent ?: runCatching {
                 val comp = CallbackMediaPlayerComponent(
-                    null,
+                    vlcFactory,
                     null,
                     InputEvents.NONE,
                     false,
@@ -260,12 +278,27 @@ class VlcMediaPlayerController(
         }
     }
 
+    /**
+     * Writes the combined video+audio DASH manifest to a temp file and returns its file:// MRL,
+     * removing manifests from earlier playbacks. Returns null (old two-input playback) on failure.
+     */
+    private fun writeDashManifest(manifest: String, generation: Long): String? = runCatching {
+        val dir = WindowsAppPaths.tempDownloadDir()
+        dir.listFiles { f -> f.name.startsWith("playback-") && f.name.endsWith(".mpd") }
+            ?.forEach { runCatching { it.delete() } }
+        val file = File(dir, "playback-$generation.mpd")
+        file.writeText(manifest, Charsets.UTF_8)
+        file.toPath().toUri().toASCIIString()
+    }.onFailure {
+        Logger.w(it) { "Could not write DASH manifest; using separate streams" }
+    }.getOrNull()
+
     private fun getOrCreateAudioPlayer(): AudioPlayerComponent? {
         if (!ensureVlcDiscovered()) return null
         audioComponent?.let { return it }
         return synchronized(audioLock) {
             audioComponent ?: runCatching {
-                val comp = AudioPlayerComponent()
+                val comp = AudioPlayerComponent(vlcFactory)
                 attachListeners(comp.mediaPlayer(), PlayerPlaybackMode.BACKGROUND_AUDIO)
                 audioComponent = comp
                 comp
@@ -596,7 +629,7 @@ class VlcMediaPlayerController(
 
             val options = mutableListOf(
                 ":http-user-agent=${DesktopDownloader.USER_AGENT}",
-                ":network-caching=1500"
+                ":network-caching=3000"
             )
             if (startPositionMs > 1000L) {
                 options.add(":start-time=${startPositionMs / 1000.0}")
@@ -619,7 +652,8 @@ class VlcMediaPlayerController(
                 }
                 player.media().play(mrl, *options.toTypedArray())
             } else {
-                val mrl = videoStream?.videoUrl ?: audioStream?.url
+                val manifestMrl = videoStream?.dashManifest?.let { writeDashManifest(it, gen) }
+                val mrl = manifestMrl ?: videoStream?.videoUrl ?: audioStream?.url
                 if (mrl.isNullOrBlank()) {
                     playbackTransitioning.set(false)
                     _state.update {
@@ -627,7 +661,7 @@ class VlcMediaPlayerController(
                     }
                     return@execute
                 }
-                if (videoStream?.isVideoOnly == true) {
+                if (manifestMrl == null && videoStream?.isVideoOnly == true) {
                     val slaveAudio = videoStream.pairedAudioUrl ?: audioStream?.url
                     if (!slaveAudio.isNullOrBlank()) {
                         options.add(":input-slave=$slaveAudio")
@@ -741,6 +775,7 @@ class VlcMediaPlayerController(
         vlcExecutor.execute {
             runCatching { videoComponent?.release() }
             runCatching { audioComponent?.release() }
+            if (vlcFactoryLazy.isInitialized()) runCatching { vlcFactory.release() }
             videoComponent = null
             audioComponent = null
             synchronized(frameLock) {

@@ -75,7 +75,12 @@ data class VideoStreamOption(
     val pairedAudioFormatKey: String?,
     val fps: Int,
     val approxSizeBytes: Long = -1L,
-    val targetScaleHeight: Int? = null
+    val targetScaleHeight: Int? = null,
+    /**
+     * DASH manifest (MPD XML) combining this video-only stream with its paired audio, so the
+     * player can fetch both in segments and keep them in sync. Null when one can't be built.
+     */
+    val dashManifest: String? = null
 )
 
 @Immutable

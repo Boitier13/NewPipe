@@ -680,7 +680,12 @@ class JVMYouTubeBackend(
             pairedAudioUrl = pairedAudio?.content,
             pairedAudioFormatKey = pairedAudio?.format?.name,
             fps = stream.fps,
-            approxSizeBytes = audioBytes
+            approxSizeBytes = audioBytes,
+            dashManifest = if (stream.isVideoOnly() && pairedAudio != null) {
+                DesktopDashManifest.build(stream, pairedAudio, durationSeconds)
+            } else {
+                null
+            }
         )
     }
 
