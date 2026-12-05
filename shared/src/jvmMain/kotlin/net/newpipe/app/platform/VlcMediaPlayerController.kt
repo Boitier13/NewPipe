@@ -260,6 +260,21 @@ class VlcMediaPlayerController(
         }
     }
 
+    /**
+     * Writes the combined video+audio DASH manifest to a temp file and returns its file:// MRL,
+     * removing manifests from earlier playbacks. Returns null (old two-input playback) on failure.
+     */
+    private fun writeDashManifest(manifest: String, generation: Long): String? = runCatching {
+        val dir = WindowsAppPaths.tempDownloadDir()
+        dir.listFiles { f -> f.name.startsWith("playback-") && f.name.endsWith(".mpd") }
+            ?.forEach { runCatching { it.delete() } }
+        val file = File(dir, "playback-$generation.mpd")
+        file.writeText(manifest, Charsets.UTF_8)
+        file.toPath().toUri().toASCIIString()
+    }.onFailure {
+        Logger.w(it) { "Could not write DASH manifest; using separate streams" }
+    }.getOrNull()
+
     private fun getOrCreateAudioPlayer(): AudioPlayerComponent? {
         if (!ensureVlcDiscovered()) return null
         audioComponent?.let { return it }
@@ -619,7 +634,8 @@ class VlcMediaPlayerController(
                 }
                 player.media().play(mrl, *options.toTypedArray())
             } else {
-                val mrl = videoStream?.videoUrl ?: audioStream?.url
+                val manifestMrl = videoStream?.dashManifest?.let { writeDashManifest(it, gen) }
+                val mrl = manifestMrl ?: videoStream?.videoUrl ?: audioStream?.url
                 if (mrl.isNullOrBlank()) {
                     playbackTransitioning.set(false)
                     _state.update {
@@ -627,7 +643,7 @@ class VlcMediaPlayerController(
                     }
                     return@execute
                 }
-                if (videoStream?.isVideoOnly == true) {
+                if (manifestMrl == null && videoStream?.isVideoOnly == true) {
                     val slaveAudio = videoStream.pairedAudioUrl ?: audioStream?.url
                     if (!slaveAudio.isNullOrBlank()) {
                         options.add(":input-slave=$slaveAudio")
