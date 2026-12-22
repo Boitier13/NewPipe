@@ -1,6 +1,11 @@
 # Exercises the real activation helper with small .NET fixture executables; no personal profile.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+trap {
+    $detail = (($_ | Out-String) + $_.ScriptStackTrace) -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
+    Write-Host "::error::$detail"
+    exit 1
+}
 $root = Join-Path $env:RUNNER_TEMP ('update-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root | Out-Null
 $csc = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
@@ -60,6 +65,7 @@ try {
             if ($failure) {
                 if ($process.ExitCode -ne 1) { throw 'Failed startup was accepted' }
                 if ((Get-FileHash -LiteralPath $pointer).Hash -ne $originalPointer) { throw 'Failed startup changed selected version' }
+                for ($i = 0; $i -lt 50 -and -not (Test-Path -LiteralPath $env:BOITIERTUBE_TEST_PREVIOUS_MARKER); $i++) { Start-Sleep -Milliseconds 100 }
                 if (-not (Test-Path -LiteralPath $env:BOITIERTUBE_TEST_PREVIOUS_MARKER)) { throw 'Previous executable not relaunched' }
             } else {
                 if ($process.ExitCode -ne 0) { throw 'Successful startup was rejected' }

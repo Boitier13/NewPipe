@@ -14,6 +14,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import newpipe.shared.generated.resources.desktop_update_notice
+import newpipe.shared.generated.resources.desktop_update_settings
+import newpipe.shared.generated.resources.desktop_update_later
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -126,6 +134,21 @@ private fun DesktopShell(
     val settings: Settings = koinInject()
     val updateActions: UpdateActions = koinInject()
     val updateState by updateActions.state.collectAsStateWithLifecycle()
+    var dismissedUpdate by remember { mutableStateOf<String?>(null) }
+    if (updateState.phase == DesktopUpdatePhase.AVAILABLE && dismissedUpdate != updateState.version) {
+        AlertDialog(
+            onDismissRequest = { dismissedUpdate = updateState.version },
+            title = { Text(stringResource(Res.string.desktop_update_notice, updateState.version.orEmpty())) },
+            text = { Text(updateState.message) },
+            confirmButton = { TextButton(onClick = {
+                dismissedUpdate = updateState.version
+                navigator.navigateRoot(Destination.UpdateSettings)
+            }) { Text(stringResource(Res.string.desktop_update_settings)) } },
+            dismissButton = { TextButton(onClick = { dismissedUpdate = updateState.version }) {
+                Text(stringResource(Res.string.desktop_update_later))
+            } }
+        )
+    }
     LaunchedEffect(updateActions) { updateActions.startAutomaticChecks() }
     LaunchedEffect(updateState.phase) {
         if (updateState.phase == DesktopUpdatePhase.INSTALLING) onUpdateExit()

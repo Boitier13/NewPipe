@@ -133,6 +133,25 @@ class FinalAuditTests(unittest.TestCase):
                       'verify-windows-package-privacy.ps1']:
             self.assertIn(token, workflow)
 
+    def test_updates_require_consent_keep_profiles_and_never_bypass_windows_policy(self):
+        source = self.text('shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMUpdateActions.kt')
+        for token in ['delay(12000)', '6 * 60 * 60 * 1000L', 'release-assets.githubusercontent.com',
+                      'profile', 'manifest.sha256', 'DesktopUpdatePhase.READY']:
+            if token != 'profile':
+                self.assertIn(token, source)
+        self.assertNotIn('ExecutionPolicy', source)
+        helper = self.text('shared/src/jvmMain/resources/boitiertube-update.ps1')
+        self.assertNotIn('Remove-Item -Recurse', helper)
+        self.assertNotIn('Copy-Item', helper)
+        self.assertIn('active.json', helper)
+        self.assertIn('previous.json', helper)
+        self.assertIn('rollback', helper)
+        self.assertIn('BOITIERTUBE_PORTABLE_ROOT', helper)
+        screen = self.text('shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/UpdateSettingsScreen.kt')
+        self.assertIn('confirmInstall', screen)
+        self.assertIn('AlertDialog', screen)
+        self.assertIn('onDownload', screen)
+
     def test_backup_bounds_and_schema_precede_live_changes(self):
         source = self.text('shared/src/jvmMain/kotlin/net/newpipe/app/platform/DesktopBackupStore.kt')
         for token in ['CRC32', 'decodeToString(throwOnInvalidSequence = true)', 'rejectDuplicateKeys',

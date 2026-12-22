@@ -50,10 +50,14 @@ internal object DesktopUpdatePackage {
                 check(++count <= 60000)
                 val name = entry.name.replace('\\', '/')
                 val parts = name.trimEnd('/').split('/')
-                require(parts.first() == "BoitierTube" && parts.none { it.isBlank() || it == "." || it == ".." || ':' in it })
+                require(parts.first() == "BoitierTube" && parts.none {
+                    it.isBlank() || it == "." || it == ".." || ':' in it || it.endsWith('.') || it.endsWith(' ') ||
+                        it.any { ch -> ch.code < 32 || ch in "<>\"|?*" } ||
+                        Regex("(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\..*)?").matches(it)
+                })
                 require(parts.none { it.equals("data", true) || it.equals("profiles", true) || it.equals("NewPipeDesktop", true) })
                 require(seen.add(name.lowercase(java.util.Locale.ROOT)))
-                val file = destination.toPath().resolve(name).normalize()
+                val file = root.resolve(name).normalize()
                 require(file.startsWith(root))
                 if (entry.isDirectory) Files.createDirectories(file) else {
                     Files.createDirectories(file.parent)

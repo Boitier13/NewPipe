@@ -22,6 +22,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Audit de confidentialité refusé' }
 python scripts/prepare-update-manifest.py --version $version --archive $zip --output "$work/latest.json"
 if ($LASTEXITCODE -ne 0) { throw 'Manifeste non généré' }
 $tag = "v$version"
+$releases = gh api 'repos/Boitier13/NewPipe/releases?per_page=100' | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw 'Impossible de vérifier les versions précédentes' }
+foreach ($release in $releases) {
+    if ($release.tag_name -match '^v([0-9]+\.[0-9]+\.[0-9]+)$' -and [version]$Matches[1] -ge [version]$version) {
+        throw 'La version doit être strictement supérieure aux versions déjà livrées'
+    }
+}
 # Draft first: clients cannot observe a public release missing latest.json.
 gh release create $tag --repo Boitier13/NewPipe --target $sha --draft --title "BoitierTube $version" --notes "Version Windows validée par CI $RunId. Profils indépendants de NewPipe."
 if ($LASTEXITCODE -ne 0) { throw 'Création du brouillon refusée (ne pas réutiliser une version existante)' }

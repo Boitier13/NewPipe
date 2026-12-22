@@ -8,4 +8,7 @@
     <string name="desktop_update_cancel">Annuler</string>
     <string name="desktop_update_consent">Terminez vos téléchargements avant de continuer. BoitierTube va se fermer, puis lancer la nouvelle version. Vos profils, paramètres et médias ne sont ni déplacés ni remplacés. L’ancienne version est conservée ; si le démarrage n’est pas confirmé, elle sera relancée. Une coupure ou un blocage Windows peut demander une relance manuelle.</string>
     <string name="desktop_update_policy">Aucun téléchargement sans votre clic et aucune installation sans confirmation. La vérification automatique, si activée, commence environ 12 secondes après le lancement, puis toutes les 6 heures. Les versions sont préparées côte à côte, sans réexécuter le MSI ; le lanceur d’origine reste nécessaire. Les mises à jour sont désactivées en développement.</string>
+    <string name="desktop_update_notice">BoitierTube %1$s est disponible</string>
+    <string name="desktop_update_settings">Ouvrir les mises à jour</string>
+    <string name="desktop_update_later">Plus tard</string>
 </resources>

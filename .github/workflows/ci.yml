@@ -73,6 +73,8 @@ jobs:
       - name: Audit source resources for private profile files
         shell: pwsh
         run: |
+          python scripts/test_update_manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/test_distribution_privacy.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/audit_distribution_privacy.py desktopApp/src/main/resources shared/src/jvmMain/resources
@@ -297,6 +299,9 @@ jobs:
           } finally { $zip.Dispose() }
           python scripts/audit_distribution_privacy.py "desktopApp/build/BoitierTube-windows-x64.zip"
           if ($LASTEXITCODE -ne 0) { throw 'Portable ZIP privacy audit failed' }
+          $version = [regex]::Match((Get-Content buildSrc/src/main/kotlin/ProjectConfig.kt -Raw), 'NEWPIPE_VERSION_NAME = "([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value
+          python scripts/prepare-update-manifest.py --version $version --archive "desktopApp/build/BoitierTube-windows-x64.zip" --output "desktopApp/build/latest.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Update manifest generation failed' }
           Get-FileHash "desktopApp/build/BoitierTube-windows-x64.zip" -Algorithm SHA256 | Format-List
 
       - name: Upload runnable Windows ZIP
@@ -305,6 +310,13 @@ jobs:
           name: boitiertube-windows-portable
           if-no-files-found: error
           path: desktopApp/build/BoitierTube-windows-x64.zip
+
+      - name: Upload update manifest without publication
+        uses: actions/upload-artifact@v7
+        with:
+          name: boitiertube-update-manifest
+          if-no-files-found: error
+          path: desktopApp/build/latest.json
 
       - name: Upload JVM and desktop test reports
         if: always()
