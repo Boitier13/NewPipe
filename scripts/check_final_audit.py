@@ -136,9 +136,8 @@ class FinalAuditTests(unittest.TestCase):
     def test_updates_require_consent_keep_profiles_and_never_bypass_windows_policy(self):
         source = self.text('shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMUpdateActions.kt')
         for token in ['delay(12000)', '6 * 60 * 60 * 1000L', 'release-assets.githubusercontent.com',
-                      'profile', 'manifest.sha256', 'DesktopUpdatePhase.READY']:
-            if token != 'profile':
-                self.assertIn(token, source)
+                      'manifest.sha256', 'DesktopUpdatePhase.READY']:
+            self.assertIn(token, source)
         self.assertNotIn('ExecutionPolicy', source)
         helper = self.text('shared/src/jvmMain/resources/boitiertube-update.ps1')
         self.assertNotIn('Remove-Item -Recurse', helper)

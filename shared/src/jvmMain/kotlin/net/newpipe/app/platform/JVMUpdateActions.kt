@@ -102,7 +102,7 @@ class JVMUpdateActions(private val settings: Settings, private val downloads: Do
         check(archive.getValue("digest").jsonPrimitive.content == "sha256:${manifest.sha256}")
         assetUrl = assetLocation(archive, tag, manifest.asset)
         offer = manifest
-        publish(DesktopUpdatePhase.AVAILABLE, "Version ${manifest.version} disponible. Aucun téléchargement sans votre accord.")
+        publish(DesktopUpdatePhase.AVAILABLE, "Version ${manifest.version} disponible (${manifest.size / 1048576} Mo). Aucun téléchargement sans votre accord.")
     }
     private fun assetLocation(asset: JsonObject, tag: String, name: String): String {
         require(Regex("v[0-9]+\\.[0-9]+\\.[0-9]+").matches(tag))
@@ -111,7 +111,9 @@ class JVMUpdateActions(private val settings: Settings, private val downloads: Do
         return expected
     }
     private fun request(url: String, allowMissing: Boolean = false): String? {
-        client.newCall(Request.Builder().url(url).header("User-Agent", "BoitierTube-Updater").build()).execute().use { response ->
+        val call = client.newCall(Request.Builder().url(url).header("User-Agent", "BoitierTube-Updater").build())
+        call.timeout().timeout(60, TimeUnit.SECONDS)
+        call.execute().use { response ->
             if (allowMissing && response.code == 404) return null
             check(response.isSuccessful)
             val bytes = response.body.byteStream().use { it.readNBytes(262145) }
@@ -125,6 +127,7 @@ class JVMUpdateActions(private val settings: Settings, private val downloads: Do
         publish(DesktopUpdatePhase.DOWNLOADING, "Téléchargement de ${manifest.version}…")
         val folder = File(DesktopUpdateRuntime.cache(), "versions/${UUID.randomUUID()}")
         check(folder.mkdirs())
+        check(folder.usableSpace >= manifest.size * 4) { "Espace insuffisant pour préparer la version sans remplacer l’ancienne." }
         val archive = File(folder, "package.part")
         val hash = MessageDigest.getInstance("SHA-256")
         client.newCall(Request.Builder().url(checkNotNull(assetUrl)).header("User-Agent", "BoitierTube-Updater").build()).execute().use { response ->

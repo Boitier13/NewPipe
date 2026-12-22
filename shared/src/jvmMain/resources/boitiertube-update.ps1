@@ -6,7 +6,9 @@ $requestFile = Get-Item -LiteralPath $Request
 $session = $requestFile.Directory.FullName
 $cache = $requestFile.Directory.Parent.Parent.FullName
 $log = Join-Path $cache 'update.log'
-function Trace([string]$event) { Add-Content -LiteralPath $log -Value "$(Get-Date -Format o) $event" -Encoding utf8 }
+function Trace([string]$event) {
+    try { Add-Content -LiteralPath $log -Value "$(Get-Date -Format o) $event" -Encoding utf8 } catch { }
+}
 $lock = $null
 $child = $null
 try {
