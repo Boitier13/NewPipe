@@ -45,8 +45,10 @@ class JVMUpdateActions(private val settings: Settings, private val downloads: Do
 
     private fun publish(phase: DesktopUpdatePhase, message: String, version: String? = offer?.version, progress: Float = 0f) {
         mutable.value = DesktopUpdateState(phase, version, progress, message)
-        if (DesktopUpdateRuntime.enabled()) JVMDownloadController.appendLogLine(File(DesktopUpdateRuntime.cache(), "update.log"),
-            "${phase.name.lowercase()} : $message")
+        runCatching {
+            if (DesktopUpdateRuntime.enabled()) JVMDownloadController.appendLogLine(File(DesktopUpdateRuntime.cache(), "update.log"),
+                "${phase.name.lowercase()} : $message")
+        }
     }
     private fun action(block: suspend () -> Unit) {
         if (!busy.compareAndSet(false, true)) return

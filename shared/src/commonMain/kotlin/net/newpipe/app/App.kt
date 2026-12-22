@@ -142,7 +142,7 @@ private fun DesktopShell(
             text = { Text(updateState.message) },
             confirmButton = { TextButton(onClick = {
                 dismissedUpdate = updateState.version
-                navigator.navigateRoot(Destination.UpdateSettings)
+                navigator.navigateTo(Destination.UpdateSettings)
             }) { Text(stringResource(Res.string.desktop_update_settings)) } },
             dismissButton = { TextButton(onClick = { dismissedUpdate = updateState.version }) {
                 Text(stringResource(Res.string.desktop_update_later))

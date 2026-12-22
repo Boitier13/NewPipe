@@ -132,7 +132,7 @@ accord et la validation de bout en bout.
 
 ## Tests et protocole de bout en bout
 
-Tests ajoutés : cinq JVM sur versions/manifestes/extraction, deux tests Compose sur les deux
+Tests ajoutés : six JVM sur versions/manifestes/extraction, deux tests Compose sur les deux
 consentements, quatre scénarios PowerShell du vrai helper avec exécutables factices (installé et
 portable, succès et échec), quatre tests Python sur le manifeste. Les scénarios PowerShell vérifient
 la sélection, la relance précédente et un fichier de profil sentinelle inchangé. Ils ne prouvent

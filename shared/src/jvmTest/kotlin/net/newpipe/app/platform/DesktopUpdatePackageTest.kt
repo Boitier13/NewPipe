@@ -5,6 +5,7 @@ import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -57,6 +58,14 @@ class DesktopUpdatePackageTest {
         assertFailsWith<IllegalStateException> {
             DesktopUpdatePackage.extract(archive(root, listOf("BoitierTube/readme.txt")), File(root, "two"))
         }
+    }
+    @Test fun handoffSerializesDefaultsRequiredByTheWindowsHelper() {
+        val request = UpdateHandoff(1, "base", "new.exe", "old.exe", "0.29.5",
+            "versions/00000000-0000-0000-0000-000000000000/BoitierTube", null)
+        val encoded = DesktopUpdatePackage.json.encodeToString(request)
+        assertTrue(encoded.contains("\"timeoutSeconds\":120"))
+        assertTrue(encoded.contains("\"portableRoot\":null"))
+        assertEquals(request, DesktopUpdatePackage.json.decodeFromString<UpdateHandoff>(encoded))
     }
     private fun archive(root: File, names: List<String>): File = File(root, "input-${System.nanoTime()}.zip").also { file ->
         ZipOutputStream(file.outputStream()).use { out ->

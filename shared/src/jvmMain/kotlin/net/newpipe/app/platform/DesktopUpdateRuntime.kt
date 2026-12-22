@@ -24,8 +24,9 @@ internal data class UpdateHandoff(
 object DesktopUpdateRuntime {
     internal fun imageRoot(): File = File(System.getProperty("java.home")).parentFile.canonicalFile
     internal fun base(): File = (System.getenv("BOITIERTUBE_UPDATE_BASE")?.let(::File) ?: imageRoot()).canonicalFile
-    internal fun enabled(): Boolean = WindowsAppPaths.isWindows && File(imageRoot(), "BoitierTube.exe").isFile &&
-        File(base(), "BoitierTube.exe").isFile
+    internal fun enabled(): Boolean = runCatching {
+        WindowsAppPaths.isWindows && File(imageRoot(), "BoitierTube.exe").isFile && File(base(), "BoitierTube.exe").isFile
+    }.getOrDefault(false)
     internal fun cache(): File {
         val local = System.getenv("LOCALAPPDATA") ?: error("LOCALAPPDATA absent")
         val hash = MessageDigest.getInstance("SHA-256").digest(base().path.toByteArray(Charsets.UTF_8))
@@ -41,9 +42,9 @@ object DesktopUpdateRuntime {
     /** Called before profile initialization. A failed/malformed pointer never searches another profile. */
     fun redirectIfUpdated(): Boolean {
         if (!enabled() || System.getenv("BOITIERTUBE_UPDATE_CHILD") == "1") return false
-        val pointer = File(cache(), "active.json")
-        if (!pointer.isFile) return false
         return runCatching {
+            val pointer = File(cache(), "active.json")
+            if (!pointer.isFile) return false
             require(pointer.length() <= 4096)
             val active = DesktopUpdatePackage.json.decodeFromString<UpdatePointer>(pointer.readText().trimStart('\uFEFF'))
             if (!DesktopUpdatePackage.newer(active.version, BuildConfig.VERSION_NAME)) return false
@@ -56,7 +57,9 @@ object DesktopUpdateRuntime {
             }.start()
             true
         }.getOrElse {
-            JVMDownloadController.appendLogLine(File(cache(), "update.log"), "idle : lancement de la version de base ; sélection indisponible")
+            runCatching {
+                JVMDownloadController.appendLogLine(File(cache(), "update.log"), "idle : lancement de la version de base ; sélection indisponible")
+            }
             false
         }
     }

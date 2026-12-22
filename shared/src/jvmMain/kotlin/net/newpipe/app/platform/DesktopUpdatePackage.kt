@@ -18,7 +18,7 @@ internal data class DesktopUpdateManifest(
 )
 
 internal object DesktopUpdatePackage {
-    val json = Json { ignoreUnknownKeys = true }
+    val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     fun version(value: String): List<Int> {
         require(Regex("(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})").matches(value))
         return value.split('.').map(String::toInt)
