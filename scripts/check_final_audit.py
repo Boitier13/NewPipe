@@ -134,6 +134,8 @@ class FinalAuditTests(unittest.TestCase):
             self.assertIn(token, workflow)
 
     def test_updates_require_consent_keep_profiles_and_never_bypass_windows_policy(self):
+        desktop = self.text('desktopApp/build.gradle.kts')
+        self.assertIn('implementation(libs.koin.compose.viewmodel)', desktop)
         source = self.text('shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMUpdateActions.kt')
         for token in ['delay(12000)', '6 * 60 * 60 * 1000L', 'release-assets.githubusercontent.com',
                       'manifest.sha256', 'DesktopUpdatePhase.READY']:

@@ -18,6 +18,8 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.jetbrains.coroutines.swing)
     implementation(libs.jetbrains.compose.preview)
+    // Main.kt uses koinInject for the update startup acknowledgement.
+    implementation(libs.koin.compose.viewmodel)
 
     testImplementation(kotlin("test-junit"))
 }
