@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.russhwolf.settings.Settings
+import net.newpipe.app.platform.UpdateActions
+import net.newpipe.app.platform.DesktopUpdatePhase
 import net.newpipe.app.di.KoinApp
 import net.newpipe.app.model.DownloadStatus
 import net.newpipe.app.model.PlayerPlaybackMode
@@ -85,6 +87,7 @@ class DesktopAppController(
 fun App(
     startDestination: Destination = Destination.Home,
     onCloseRequest: () -> Unit,
+    onUpdateExit: () -> Unit = onCloseRequest,
     onAppReady: (DesktopAppController) -> Unit = {},
     withKoin: @Composable () -> Unit = {}
 ) {
@@ -99,6 +102,7 @@ fun App(
             DesktopShell(
                 startDestination = startDestination,
                 onCloseRequest = onCloseRequest,
+                onUpdateExit = onUpdateExit,
                 onAppReady = onAppReady
             )
             withKoin()
@@ -110,6 +114,7 @@ fun App(
 private fun DesktopShell(
     startDestination: Destination,
     onCloseRequest: () -> Unit,
+    onUpdateExit: () -> Unit,
     onAppReady: (DesktopAppController) -> Unit
 ) {
     val navigator: Navigator = koinInject {
@@ -119,6 +124,12 @@ private fun DesktopShell(
     val downloadController: DownloadController = koinInject()
     val dataSaverController: DataSaverController = koinInject()
     val settings: Settings = koinInject()
+    val updateActions: UpdateActions = koinInject()
+    val updateState by updateActions.state.collectAsStateWithLifecycle()
+    LaunchedEffect(updateActions) { updateActions.startAutomaticChecks() }
+    LaunchedEffect(updateState.phase) {
+        if (updateState.phase == DesktopUpdatePhase.INSTALLING) onUpdateExit()
+    }
 
     LaunchedEffect(mediaPlayerController, settings) {
         onAppReady(

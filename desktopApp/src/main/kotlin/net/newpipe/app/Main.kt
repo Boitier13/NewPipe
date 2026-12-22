@@ -5,7 +5,14 @@
 
 package net.newpipe.app
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import net.newpipe.app.platform.DesktopUpdateRuntime
+import net.newpipe.app.platform.DesktopDatabaseGateway
+import org.koin.compose.koinInject
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,6 +34,7 @@ import net.newpipe.app.platform.DesktopStreamMuxerRegistry
  * Entry point for the Windows PC NewPipe Compose Desktop application.
  */
 fun main() {
+    if (DesktopUpdateRuntime.redirectIfUpdated()) return
     DesktopStreamMuxerRegistry.muxer = DesktopStreamMuxer()
 
     var controllerRef: DesktopAppController? = null
@@ -106,6 +114,18 @@ fun main() {
             ) {
                 App(
                     onCloseRequest = handleWindowClose,
+                    onUpdateExit = {
+                        runCatching { appController?.release?.invoke() }
+                        exitProcess(0)
+                    },
+                    withKoin = {
+                        val database: DesktopDatabaseGateway = koinInject()
+                        LaunchedEffect(database) {
+                            withContext(Dispatchers.IO) { database.getAllSubscriptions() }
+                            delay(10000)
+                            withContext(Dispatchers.IO) { DesktopUpdateRuntime.acknowledgeStartup() }
+                        }
+                    },
                     onAppReady = { controller ->
                         appController = controller
                         controllerRef = controller

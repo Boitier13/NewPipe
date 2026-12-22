@@ -13,6 +13,24 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import net.newpipe.app.BuildConfig
+import net.newpipe.app.platform.DesktopUpdateState
+import net.newpipe.app.platform.DesktopUpdatePhase
+import newpipe.shared.generated.resources.desktop_update_version
+import newpipe.shared.generated.resources.desktop_update_download
+import newpipe.shared.generated.resources.desktop_update_install
+import newpipe.shared.generated.resources.desktop_update_confirm
+import newpipe.shared.generated.resources.desktop_update_cancel
+import newpipe.shared.generated.resources.desktop_update_consent
+import newpipe.shared.generated.resources.desktop_update_policy
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,11 +69,15 @@ fun UpdateSettingsScreen(
     updateActions: UpdateActions = koinInject()
 ) {
     val updateChecksEnabled by viewModel.updateChecksEnabled.collectAsStateWithLifecycle()
+    val updateState by updateActions.state.collectAsStateWithLifecycle()
 
     UpdateSettingsScreenContent(
         updateChecksEnabled = updateChecksEnabled,
         onUpdateChecksEnabledChange = viewModel::setUpdateChecksEnabled,
         onCheckForUpdates = updateActions::checkForUpdates,
+        updateState = updateState,
+        onDownload = updateActions::downloadUpdate,
+        onInstall = updateActions::installUpdate,
         onNavigateUp = { navigator.navigateUp() }
     )
 }
@@ -65,11 +87,28 @@ fun UpdateSettingsScreenContent(
     updateChecksEnabled: Boolean = DEFAULT_UPDATE_APP,
     onUpdateChecksEnabledChange: (Boolean) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
-    onNavigateUp: () -> Unit = {}
+    onNavigateUp: () -> Unit = {},
+    updateState: DesktopUpdateState = DesktopUpdateState(),
+    onDownload: () -> Unit = {},
+    onInstall: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val checkingUpdatesText = stringResource(Res.string.checking_updates_toast)
+    var confirmInstall by remember { mutableStateOf(false) }
+    if (confirmInstall) {
+        AlertDialog(
+            onDismissRequest = { confirmInstall = false },
+            title = { Text(stringResource(Res.string.desktop_update_confirm)) },
+            text = { Text(stringResource(Res.string.desktop_update_consent)) },
+            confirmButton = { TextButton(onClick = { confirmInstall = false; onInstall() }) {
+                Text(stringResource(Res.string.desktop_update_install))
+            } },
+            dismissButton = { TextButton(onClick = { confirmInstall = false }) {
+                Text(stringResource(Res.string.desktop_update_cancel))
+            } }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -87,6 +126,22 @@ fun UpdateSettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
+            Text(stringResource(Res.string.desktop_update_version, BuildConfig.VERSION_NAME), modifier = Modifier.padding(16.dp))
+            Text(updateState.message, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            if (updateState.phase == DesktopUpdatePhase.DOWNLOADING) {
+                LinearProgressIndicator(progress = { updateState.progress.coerceIn(0f, 1f) }, modifier = Modifier.padding(16.dp))
+            }
+            if (updateState.phase == DesktopUpdatePhase.AVAILABLE) {
+                Button(onClick = onDownload, modifier = Modifier.padding(16.dp)) {
+                    Text(stringResource(Res.string.desktop_update_download, updateState.version.orEmpty()))
+                }
+            }
+            if (updateState.phase == DesktopUpdatePhase.READY) {
+                Button(onClick = { confirmInstall = true }, modifier = Modifier.padding(16.dp)) {
+                    Text(stringResource(Res.string.desktop_update_install))
+                }
+            }
+            Text(stringResource(Res.string.desktop_update_policy), modifier = Modifier.padding(16.dp))
             SwitchPreference(
                 title = stringResource(Res.string.updates_setting_title),
                 summary = stringResource(Res.string.updates_setting_description),

@@ -78,6 +78,10 @@ jobs:
           python scripts/audit_distribution_privacy.py desktopApp/src/main/resources shared/src/jvmMain/resources
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Test side-by-side update activation and rollback
+        shell: pwsh
+        run: ./scripts/test-windows-update-helper.ps1
+
       - name: Download portable FFmpeg and VLC for Windows bundle
         shell: pwsh
         env:
@@ -110,7 +114,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $expected = @{ DesktopBackupStoreTest = 19; DesktopRecoveryJournalTest = 4; PortableProfileTest = 8; DesktopDownloaderCookieTest = 4; PostWindowsDownloadTest = 5; PostWindowsSubscriptionsTest = 2; PlaybackStartupTimingTest = 1; FinalDownloadAuditTest = 3; ProfilePrivacyTest = 1 }
+          $expected = @{ DesktopBackupStoreTest = 19; DesktopRecoveryJournalTest = 4; PortableProfileTest = 8; DesktopDownloaderCookieTest = 4; PostWindowsDownloadTest = 5; PostWindowsSubscriptionsTest = 2; PlaybackStartupTimingTest = 1; FinalDownloadAuditTest = 3; ProfilePrivacyTest = 1; DesktopUpdatePackageTest = 5 }
           foreach ($name in $expected.Keys) {
             $path = "shared/build/full-jvm-test-results/TEST-net.newpipe.app.platform.$name.xml"
             [xml]$report = Get-Content $path -Raw

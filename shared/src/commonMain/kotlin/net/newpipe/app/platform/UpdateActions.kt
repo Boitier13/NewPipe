@@ -1,21 +1,26 @@
-/*
- * SPDX-FileCopyrightText: 2026 NewPipe e.V. <https://newpipe-ev.de>
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 package net.newpipe.app.platform
 
-import co.touchlab.kermit.Logger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Platform-specific actions triggered from the Updates settings screen
- */
+enum class DesktopUpdatePhase { IDLE, CHECKING, AVAILABLE, DOWNLOADING, READY, INSTALLING, ERROR, DISABLED }
+data class DesktopUpdateState(
+    val phase: DesktopUpdatePhase = DesktopUpdatePhase.IDLE,
+    val version: String? = null,
+    val progress: Float = 0f,
+    val message: String = "Aucune vérification effectuée."
+)
+
 interface UpdateActions {
-
+    val state: StateFlow<DesktopUpdateState> get() = unsupportedUpdates
     fun checkForUpdates()
+    fun downloadUpdate() {}
+    fun installUpdate() {}
+    fun startAutomaticChecks() {}
 }
-
+private val unsupportedUpdates = MutableStateFlow(DesktopUpdateState(DesktopUpdatePhase.DISABLED,
+    message = "Les mises à jour ne sont pas disponibles sur cette plateforme."))
 internal object NoOpUpdateActions : UpdateActions {
-
-    override fun checkForUpdates() = Logger.w(messageString = "Update action 'checkForUpdates' is unsupported on this platform")
+    override fun checkForUpdates() = Unit
 }
