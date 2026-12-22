@@ -11,5 +11,7 @@ package net.newpipe.app.platform
 
 interface BuildInfo {
     val isReleaseApk: Boolean
+    /** Capability is distinct from the Android APK distribution format. */
+    val supportsAppUpdates: Boolean get() = isReleaseApk
     val isDebug: Boolean
 }

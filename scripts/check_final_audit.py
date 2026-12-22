@@ -134,6 +134,11 @@ class FinalAuditTests(unittest.TestCase):
             self.assertIn(token, workflow)
 
     def test_updates_require_consent_keep_profiles_and_never_bypass_windows_policy(self):
+        categories = self.text('shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/SettingsViewModel.kt')
+        self.assertIn('SettingsCategoryType.UPDATES -> buildInfo.supportsAppUpdates', categories)
+        self.assertNotIn('SettingsCategoryType.UPDATES -> buildInfo.isReleaseApk', categories)
+        build = self.text('shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMBuildInfo.kt')
+        self.assertIn('override val supportsAppUpdates: Boolean = true', build)
         desktop = self.text('desktopApp/build.gradle.kts')
         self.assertIn('implementation(libs.koin.compose.viewmodel)', desktop)
         source = self.text('shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMUpdateActions.kt')
