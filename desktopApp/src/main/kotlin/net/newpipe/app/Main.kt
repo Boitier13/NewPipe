@@ -49,11 +49,11 @@ fun main() {
         try {
             verifyDesktopRecoveryState()
         } catch (failure: Exception) {
-            JOptionPane.showMessageDialog(null, failure.message, "Récupération BoitierTube", JOptionPane.ERROR_MESSAGE)
+            JOptionPane.showMessageDialog(null, failure.message, "Récupération Boitier Youtube Media", JOptionPane.ERROR_MESSAGE)
             return
         }
         val windowTitle = if (System.getenv("BOITIERTUBE_PORTABLE_ROOT") != null)
-            "BoitierTube — mode portable" else "BoitierTube"
+            "Boitier Youtube Media — mode portable" else "Boitier Youtube Media"
         application {
             var isWindowVisible by remember { mutableStateOf(true) }
             var isExiting by remember { mutableStateOf(false) }
@@ -88,7 +88,7 @@ fun main() {
                     tooltip = windowTitle,
                     onAction = { isWindowVisible = true },
                     menu = {
-                        Item("Afficher BoitierTube", onClick = { isWindowVisible = true })
+                        Item("Afficher Boitier Youtube Media", onClick = { isWindowVisible = true })
                         Item(
                             "Lecture / Pause",
                             onClick = { appController?.togglePlayPause?.invoke() }
@@ -98,7 +98,7 @@ fun main() {
                             onClick = { appController?.stopPlayback?.invoke() }
                         )
                         Separator()
-                        Item("Quitter BoitierTube", onClick = shutdownApp)
+                        Item("Quitter Boitier Youtube Media", onClick = shutdownApp)
                     }
                 )
             }
@@ -134,7 +134,7 @@ fun main() {
             }
         }
     } catch (t: Throwable) {
-        System.err.println("BoitierTube terminated unexpectedly: ${t.message}")
+        System.err.println("Boitier Youtube Media terminated unexpectedly: ${t.message}")
         t.printStackTrace(System.err)
         runCatching { controllerRef?.release?.invoke() }
         exitProcess(1)

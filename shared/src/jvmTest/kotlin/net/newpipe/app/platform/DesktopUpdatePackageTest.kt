@@ -67,6 +67,13 @@ class DesktopUpdatePackageTest {
         assertTrue(encoded.contains("\"portableRoot\":null"))
         assertEquals(request, DesktopUpdatePackage.json.decodeFromString<UpdateHandoff>(encoded))
     }
+    @Test fun permanentDisplayNamePrefersTheNewExecutableButAcceptsTheLegacyBridge() {
+        val root = Files.createTempDirectory("update-brand-").toFile()
+        val old = File(root, "BoitierTube.exe").apply { writeText("legacy") }
+        assertEquals(old, DesktopUpdateRuntime.executable(root))
+        val current = File(root, "Boitier Youtube Media.exe").apply { writeText("current") }
+        assertEquals(current, DesktopUpdateRuntime.executable(root))
+    }
     private fun archive(root: File, names: List<String>): File = File(root, "input-${System.nanoTime()}.zip").also { file ->
         ZipOutputStream(file.outputStream()).use { out ->
             names.forEach { out.putNextEntry(ZipEntry(it)); out.write("test".toByteArray()); out.closeEntry() }

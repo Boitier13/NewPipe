@@ -116,7 +116,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $expected = @{ DesktopBackupStoreTest = 19; DesktopRecoveryJournalTest = 4; PortableProfileTest = 8; DesktopDownloaderCookieTest = 4; PostWindowsDownloadTest = 5; PostWindowsSubscriptionsTest = 2; PlaybackStartupTimingTest = 1; FinalDownloadAuditTest = 3; ProfilePrivacyTest = 1; DesktopUpdatePackageTest = 6; DesktopUpdatesVisibilityTest = 2 }
+          $expected = @{ DesktopBackupStoreTest = 19; DesktopRecoveryJournalTest = 4; PortableProfileTest = 8; DesktopDownloaderCookieTest = 4; PostWindowsDownloadTest = 5; PostWindowsSubscriptionsTest = 2; PlaybackStartupTimingTest = 1; FinalDownloadAuditTest = 3; ProfilePrivacyTest = 1; DesktopUpdatePackageTest = 7; DesktopUpdatesVisibilityTest = 2 }
           foreach ($name in $expected.Keys) {
             $path = "shared/build/full-jvm-test-results/TEST-net.newpipe.app.platform.$name.xml"
             [xml]$report = Get-Content $path -Raw
@@ -155,9 +155,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $appDir = Join-Path $PWD "desktopApp/build/compose/binaries/main/app/BoitierTube/app"
+          $appDir = Join-Path $PWD "desktopApp/build/compose/binaries/main/app/Boitier Youtube Media/app"
           $resDir = Join-Path $appDir "resources"
-          $cfgPath = Join-Path $appDir "BoitierTube.cfg"
+          $cfgPath = Join-Path $appDir "Boitier Youtube Media.cfg"
 
           if (-not (Test-Path $cfgPath)) { throw "Missing BoitierTube.cfg at $cfgPath" }
           $cfgText = Get-Content -Path $cfgPath -Raw
@@ -269,23 +269,31 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $appDir = "desktopApp/build/compose/binaries/main/app/BoitierTube"
-          if (-not (Test-Path "$appDir/BoitierTube.exe")) { throw "Missing distribution launcher" }
+          $nativeDir = "desktopApp/build/compose/binaries/main/app/Boitier Youtube Media"
+          $compatDir = "desktopApp/build/update-compatible"
+          New-Item -ItemType Directory -Path $compatDir | Out-Null
+          $appDir = "$compatDir/BoitierTube"
+          Copy-Item -LiteralPath $nativeDir -Destination $appDir -Recurse
+          if (-not (Test-Path "$appDir/Boitier Youtube Media.exe")) { throw "Missing distribution launcher" }
+          # Keep the ZIP contract understood by 0.29.4/0.29.5 updater clients, without renaming profiles.
+          Copy-Item "$appDir/Boitier Youtube Media.exe" "$appDir/BoitierTube.exe"
+          Copy-Item "$appDir/app/Boitier Youtube Media.cfg" "$appDir/app/BoitierTube.cfg"
           Copy-Item scripts/Start-BoitierTube-Portable.cmd "$appDir/Start-BoitierTube-Portable.cmd"
+          Copy-Item scripts/Start-Boitier-Youtube-Media-Portable.cmd "$appDir/Start-Boitier-Youtube-Media-Portable.cmd"
           Copy-Item doc/boitiertube-portable.md "$appDir/PORTABLE.md"
           Copy-Item doc/boitiertube-guide-quotidien.md "$appDir/GUIDE.md"
           @(
-            "BoitierTube portable Windows x64",
+            "Boitier Youtube Media portable Windows x64",
             "Commit : $env:GITHUB_SHA",
             "Validation : https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
-            "Lancement : Start-BoitierTube-Portable.cmd",
+            "Lancement : Start-Boitier-Youtube-Media-Portable.cmd",
             "Guide : GUIDE.md"
           ) | Set-Content -Path "$appDir/VERSION-PORTABLE.txt" -Encoding utf8
           Compress-Archive -Path $appDir -DestinationPath "desktopApp/build/BoitierTube-windows-x64.zip"
           $zip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PWD "desktopApp/build/BoitierTube-windows-x64.zip"))
           try {
             $names = @($zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
-            foreach ($required in @('BoitierTube.exe', 'Start-BoitierTube-Portable.cmd', 'PORTABLE.md', 'GUIDE.md', 'VERSION-PORTABLE.txt')) {
+            foreach ($required in @('BoitierTube.exe', 'Boitier Youtube Media.exe', 'Start-BoitierTube-Portable.cmd', 'PORTABLE.md', 'GUIDE.md', 'VERSION-PORTABLE.txt')) {
               if ("BoitierTube/$required" -notin $names) { throw "Portable ZIP missing $required" }
             }
             if (@($names | Where-Object { $_ -like 'BoitierTube/data/*' }).Count -ne 0) {

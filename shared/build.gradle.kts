@@ -18,7 +18,7 @@ val buildConfigGenerator = tasks.register<Sync>("buildConfigGenerator") {
 
         object BuildConfig {
             const val VERSION_NAME = "$NEWPIPE_VERSION_NAME"
-            const val APP_NAME = "BoitierTube"
+            const val APP_NAME = "Boitier Youtube Media"
         }
     """.trimIndent()
     from(resources.text.fromString(rawClass)) {

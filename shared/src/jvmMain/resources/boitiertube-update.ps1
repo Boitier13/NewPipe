@@ -16,11 +16,15 @@ try {
     $lock = [IO.File]::Open((Join-Path $cache 'activation.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
     $r = Get-Content -LiteralPath $Request -Raw | ConvertFrom-Json
     if ($r.directory -notmatch '^versions/[a-f0-9-]{36}/BoitierTube$') { throw 'Invalid version directory' }
-    $expected = [IO.Path]::GetFullPath((Join-Path $cache ($r.directory + '/BoitierTube.exe')))
-    if ($expected -ne [IO.Path]::GetFullPath($r.executable)) { throw 'Executable outside version directory' }
+    $allowed = @('Boitier Youtube Media.exe', 'BoitierTube.exe') | ForEach-Object {
+        [IO.Path]::GetFullPath((Join-Path $cache ($r.directory + '/' + $_)))
+    }
+    $expected = [IO.Path]::GetFullPath($r.executable)
+    if ($expected -notin $allowed) { throw 'Executable outside version directory' }
     if (-not (Test-Path -LiteralPath $expected -PathType Leaf)) { throw 'Missing prepared version' }
     if ($r.timeoutSeconds -lt 5 -or $r.timeoutSeconds -gt 180) { throw 'Invalid startup timeout' }
-    if (-not (Test-Path -LiteralPath (Join-Path $r.base 'BoitierTube.exe') -PathType Leaf)) { throw 'Missing base launcher' }
+    if (-not ((Test-Path -LiteralPath (Join-Path $r.base 'BoitierTube.exe') -PathType Leaf) -or
+              (Test-Path -LiteralPath (Join-Path $r.base 'Boitier Youtube Media.exe') -PathType Leaf))) { throw 'Missing base launcher' }
     [IO.File]::WriteAllText((Join-Path $session 'waiting'), 'ready')
     Trace 'installing : attente de fermeture ; ancienne version conservée'
     $old = Get-Process -Id $r.pid -ErrorAction SilentlyContinue

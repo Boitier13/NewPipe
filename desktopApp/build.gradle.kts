@@ -35,16 +35,16 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
-            packageName = "BoitierTube"
+            packageName = "Boitier Youtube Media"
             packageVersion = NEWPIPE_VERSION_NAME
-            description = "Lecteur video libre pour ordinateur"
-            vendor = "BoitierTube"
+            description = "Lecteur et gestionnaire de téléchargements vidéo et audio pour Windows"
+            vendor = "Boitier Youtube Media"
             licenseFile.set(rootProject.file("LICENSE"))
             includeAllModules = true
             appResourcesRootDir.set(project.layout.projectDirectory.dir("app-resources"))
 
             windows {
-                menuGroup = "BoitierTube"
+                menuGroup = "Boitier Youtube Media"
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true

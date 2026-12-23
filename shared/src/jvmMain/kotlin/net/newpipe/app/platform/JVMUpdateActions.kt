@@ -96,7 +96,7 @@ class JVMUpdateActions(private val settings: Settings, private val downloads: Do
         val manifest = DesktopUpdatePackage.json.decodeFromString<DesktopUpdateManifest>(text)
         DesktopUpdatePackage.validate(manifest, tag)
         if (!DesktopUpdatePackage.newer(manifest.version, BuildConfig.VERSION_NAME)) {
-            publish(DesktopUpdatePhase.IDLE, "BoitierTube est à jour.", version = null)
+            publish(DesktopUpdatePhase.IDLE, "Boitier Youtube Media est à jour.", version = null)
             return@action
         }
         val archive = assets.single { it["name"]?.jsonPrimitive?.content == manifest.asset }
@@ -170,7 +170,7 @@ class JVMUpdateActions(private val settings: Settings, private val downloads: Do
         val helper = File(session, "activate.ps1")
         javaClass.getResourceAsStream("/boitiertube-update.ps1")!!.use { input -> helper.outputStream().use { input.copyTo(it) } }
         val request = UpdateHandoff(ProcessHandle.current().pid(), DesktopUpdateRuntime.base().path,
-            File(app, "BoitierTube.exe").canonicalPath, File(DesktopUpdateRuntime.imageRoot(), "BoitierTube.exe").path,
+            DesktopUpdateRuntime.executable(app).canonicalPath, DesktopUpdateRuntime.executable(DesktopUpdateRuntime.imageRoot()).path,
             checkNotNull(offer).version, app.relativeTo(DesktopUpdateRuntime.cache()).invariantSeparatorsPath,
             System.getenv("BOITIERTUBE_PORTABLE_ROOT"))
         val file = File(session, "request.json").apply { writeText(DesktopUpdatePackage.json.encodeToString(request)) }

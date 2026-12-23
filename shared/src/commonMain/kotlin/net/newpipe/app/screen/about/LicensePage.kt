@@ -107,7 +107,7 @@ fun LicensePageContent(
                         .wrapContentWidth(Alignment.End),
                     onClick = {
                         licenseToShow = License(
-                            name = "BoitierTube",
+                            name = "Boitier Youtube Media",
                             spdxID = "GPL-3.0-or-later"
                         )
                         shouldShowLicenseDialog = true

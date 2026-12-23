@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-const val NEWPIPE_VERSION_CODE = 1019
-const val NEWPIPE_VERSION_NAME = "0.29.5"
+const val NEWPIPE_VERSION_CODE = 1020
+const val NEWPIPE_VERSION_NAME = "0.29.6"
 
 const val NEWPIPE_APPLICATION_ID_NEW = "net.newpipe.app"

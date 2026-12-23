@@ -54,6 +54,11 @@ foreach ($package in @((Resolve-Path $Msi).Path, $embedded)) {
     $log = Join-Path $work "extract-$index.log"
     $installer = New-Object -ComObject WindowsInstaller.Installer
     $database = $installer.OpenDatabase($package, 0)
+    $identity = $database.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property`` = 'ProductName'")
+    $identity.Execute()
+    $product = $identity.Fetch()
+    if ($null -eq $product -or $product.StringData(1) -cne 'Boitier Youtube Media') { throw 'MSI product display name mismatch' }
+    $identity.Close()
     $view = $database.OpenView('SELECT `Key`, `Name`, `Value` FROM `Registry`')
     $view.Execute()
     while ($record = $view.Fetch()) {
@@ -65,7 +70,7 @@ foreach ($package in @((Resolve-Path $Msi).Path, $embedded)) {
     $process = Start-Process msiexec.exe -ArgumentList @('/a', "`"$package`"", '/qn', '/norestart', "TARGETDIR=`"$target`"", '/l*v', "`"$log`"") -PassThru
     if (-not $process.WaitForExit(180000)) { throw "MSI extraction timeout. See $log" }
     if ($process.ExitCode -notin @(0, 3010)) { throw "MSI extraction failed: $($process.ExitCode). See $log" }
-    if (-not (Get-ChildItem -LiteralPath $target -Recurse -Filter BoitierTube.exe)) { throw 'No application in MSI payload' }
+    if (-not (Get-ChildItem -LiteralPath $target -Recurse -Filter "Boitier Youtube Media.exe")) { throw 'No application in MSI payload' }
     # The administrative source MSI is metadata, not a profile; scan all other payload files recursively.
     python scripts/audit_distribution_privacy.py $target
     if ($LASTEXITCODE -ne 0) { throw "Personal-data structural audit failed for MSI payload $index" }

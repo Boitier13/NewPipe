@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Offline resource contract checks. Not a substitute for a Windows build/UI test."""
+import hashlib
+import json
 from pathlib import Path
 import re
 import struct
@@ -32,8 +34,8 @@ class DesktopIdentityTests(unittest.TestCase):
     def test_desktop_copy(self):
         for locale in ('values', 'values-fr'):
             strings = {e.attrib['name']: e.text for e in ET.parse(RES / locale / 'strings.xml').getroot() if e.tag == 'string'}
-            self.assertIn('BoitierTube', strings['title_activity_about'])
-            self.assertIn('BoitierTube', strings['app_description'])
+            self.assertIn('Boitier Youtube Media', strings['title_activity_about'])
+            self.assertIn('Boitier Youtube Media', strings['app_description'])
             self.assertNotIn('Android', strings['app_description'])
         self.assertEqual(strings['auto_device_theme_title'], 'Système')
 
@@ -44,7 +46,7 @@ class DesktopIdentityTests(unittest.TestCase):
             strings = {e.attrib['name']: e.text for e in ET.parse(RES / locale / 'desktop_identity.xml').getroot()}
             names.update(strings)
             for key in ('desktop_about_title', 'desktop_about_description', 'desktop_license_title', 'desktop_license_description'):
-                self.assertIn('BoitierTube', strings[key])
+                self.assertIn('Boitier Youtube Media', strings[key])
                 self.assertNotIn('Android', strings[key])
             self.assertNotIn('NewPipe', strings['desktop_about_title'])
             self.assertNotIn('NewPipe', strings['desktop_about_description'])
@@ -76,12 +78,12 @@ class DesktopIdentityTests(unittest.TestCase):
         app = ROOT / 'desktopApp'
         gradle = (app / 'build.gradle.kts').read_text(encoding='utf-8')
         main = (app / 'src/main/kotlin/net/newpipe/app/Main.kt').read_text(encoding='utf-8')
-        self.assertIn('packageName = "BoitierTube"', gradle)
-        self.assertIn('menuGroup = "BoitierTube"', gradle)
+        self.assertIn('packageName = "Boitier Youtube Media"', gradle)
+        self.assertIn('menuGroup = "Boitier Youtube Media"', gradle)
         self.assertIn('resources/boitiertube.ico', gradle)
         self.assertIn('"/boitiertube.png"', main)
         self.assertIn('title = windowTitle', main)
-        self.assertIn('"BoitierTube — mode portable" else "BoitierTube"', main)
+        self.assertIn('"Boitier Youtube Media — mode portable" else "Boitier Youtube Media"', main)
         for old in ('newpipe.png', 'newpipe.ico'):
             self.assertNotIn(old, gradle + main)
             self.assertFalse((app / 'src/main/resources' / old).exists())
@@ -138,6 +140,19 @@ class DesktopIdentityTests(unittest.TestCase):
         self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
         self.assertEqual(struct.unpack_from('>II', png, 16), (512, 512))
         self.assertEqual(png, (RES / 'drawable/ic_newpipe_logo.png').read_bytes())
+
+    def test_user_supplied_icon_provenance_and_permanent_identity(self):
+        hashes = json.loads((ROOT / 'assets/boitiertube/windows-icon-provenance.json').read_text())
+        for path, digest in hashes.items():
+            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest, path)
+        self.assertIn('assets/boitiertube/boitier-youtube-media-source.png', hashes)
+        gradle = (ROOT / 'desktopApp/build.gradle.kts').read_text()
+        self.assertIn('upgradeUuid = "2e637c78-4bbc-4c83-8db5-0ec02e83a5e7"', gradle)
+        self.assertIn('perUserInstall = true', gradle)
+        self.assertIn('shortcut = true', gradle)
+        self.assertIn('APP_NAME = "Boitier Youtube Media"', (ROOT / 'shared/build.gradle.kts').read_text())
+        self.assertIn('"%~dp0Boitier Youtube Media.exe"', (ROOT / 'scripts/Start-Boitier-Youtube-Media-Portable.cmd').read_text())
+        self.assertIn('BOITIERTUBE_PORTABLE_ROOT', (ROOT / 'scripts/Start-Boitier-Youtube-Media-Portable.cmd').read_text())
 
     def test_palette_contrast(self):
         source = (ROOT / 'shared/src/commonMain/kotlin/net/newpipe/app/theme/Color.kt').read_text(encoding='utf-8')

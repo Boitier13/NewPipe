@@ -39,13 +39,13 @@ def main():
     overrides = {d['key']: d['central'] for d in decisions['french_backup_overlap']}
     assert original.keys() <= current.keys(), 'French resource keys lost'
     for key, value in original.items():
-        assert current[key] == overrides.get(key, value), f'French text unexpectedly changed: {key}'
+        assert current[key] == overrides.get(key, value).replace("BoitierTube", "Boitier Youtube Media"), f'French text unexpectedly changed: {key}'
     identity = 'shared/src/commonMain/composeResources/values-fr/desktop_identity.xml'
     original_identity = {n.attrib['name']: n.text for n in ET.fromstring(git('show', f'{french_tip}:{identity}'))}
     current_identity = {n.attrib['name']: n.text for n in ET.parse(ROOT / identity).getroot()}
     for key, value in original_identity.items():
         if key != 'desktop_subscription_import_description':
-            assert current_identity[key] == value, key
+            assert current_identity[key] == value.replace("BoitierTube", "Boitier Youtube Media"), key
     print(f'French catalog: all {len(original)} keys retained, only recorded backup wording reconciled.')
 
     platform = 'shared/src/jvmMain/kotlin/net/newpipe/app/platform/'

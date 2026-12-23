@@ -22,10 +22,12 @@ internal data class UpdateHandoff(
 
 /** Stable launcher: original MSI/ZIP binaries and user profiles are never replaced. */
 object DesktopUpdateRuntime {
+    internal fun executable(root: File): File = listOf("Boitier Youtube Media.exe", "BoitierTube.exe")
+        .map { File(root, it) }.firstOrNull { it.isFile } ?: File(root, "Boitier Youtube Media.exe")
     internal fun imageRoot(): File = File(System.getProperty("java.home")).parentFile.canonicalFile
     internal fun base(): File = (System.getenv("BOITIERTUBE_UPDATE_BASE")?.let(::File) ?: imageRoot()).canonicalFile
     internal fun enabled(): Boolean = runCatching {
-        WindowsAppPaths.isWindows && File(imageRoot(), "BoitierTube.exe").isFile && File(base(), "BoitierTube.exe").isFile
+        WindowsAppPaths.isWindows && executable(imageRoot()).isFile && executable(base()).isFile
     }.getOrDefault(false)
     internal fun cache(): File {
         val local = System.getenv("LOCALAPPDATA") ?: error("LOCALAPPDATA absent")
@@ -48,7 +50,7 @@ object DesktopUpdateRuntime {
             require(pointer.length() <= 4096)
             val active = DesktopUpdatePackage.json.decodeFromString<UpdatePointer>(pointer.readText().trimStart('\uFEFF'))
             if (!DesktopUpdatePackage.newer(active.version, BuildConfig.VERSION_NAME)) return false
-            val exe = File(managedDirectory(active.directory), "BoitierTube.exe")
+            val exe = executable(managedDirectory(active.directory))
             check(exe.isFile)
             ProcessBuilder(exe.path).apply {
                 directory(exe.parentFile)
@@ -74,7 +76,8 @@ object DesktopUpdateRuntime {
             require(request.name == "request.json" && request.length() <= 32768)
             val handoff = DesktopUpdatePackage.json.decodeFromString<UpdateHandoff>(request.readText())
             require(handoff.base == base().path && handoff.version == BuildConfig.VERSION_NAME)
-            require(File(handoff.executable).canonicalFile == File(imageRoot(), "BoitierTube.exe").canonicalFile)
+            require(File(handoff.executable).canonicalFile in listOf("Boitier Youtube Media.exe", "BoitierTube.exe")
+                .map { File(imageRoot(), it).canonicalFile })
             File(request.parentFile, "ready").writeText(BuildConfig.VERSION_NAME)
             JVMDownloadController.appendLogLine(File(cache(), "update.log"), "relancé après mise à jour : interface et base disponibles")
         }
