@@ -44,8 +44,8 @@ class JVMBackupRestoreActions(
                     val isSave = file == BackupFile.DATA_EXPORT || file == BackupFile.SUBSCRIPTIONS_EXPORT
                     val ext = if (file == BackupFile.DATA_EXPORT || file == BackupFile.DATA_IMPORT) "zip" else "json"
                     val dialogTitle = when (file) {
-                        BackupFile.DATA_EXPORT -> "Exporter une sauvegarde BoitierTube"
-                        BackupFile.DATA_IMPORT -> "Importer une sauvegarde BoitierTube / NewPipe"
+                        BackupFile.DATA_EXPORT -> "Exporter une sauvegarde Boitier Youtube Media"
+                        BackupFile.DATA_IMPORT -> "Importer une sauvegarde Boitier Youtube Media / NewPipe"
                         BackupFile.SUBSCRIPTIONS_EXPORT -> "Exporter les abonnements (JSON)"
                         BackupFile.SUBSCRIPTIONS_IMPORT -> "Importer les abonnements (CSV / JSON)"
                     }

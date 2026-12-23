@@ -42,8 +42,9 @@ try {
             $app = Join-Path $work $directory
             $base = Join-Path $work 'base'
             foreach ($dir in @($session, $app, $base)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-            Copy-Item $fixture (Join-Path $app 'BoitierTube.exe')
-            Copy-Item $fixture (Join-Path $base 'BoitierTube.exe')
+            $launcher = if ($mode -eq 'installed') { 'Boitier Youtube Media.exe' } else { 'BoitierTube.exe' }
+            Copy-Item $fixture (Join-Path $app $launcher)
+            Copy-Item $fixture (Join-Path $base $launcher)
             $data = Join-Path $base 'data/profiles/sentinel'
             New-Item -ItemType Directory -Path $data -Force | Out-Null
             $sentinel = Join-Path $data 'private.txt'
@@ -56,8 +57,8 @@ try {
             $env:BOITIERTUBE_TEST_PREVIOUS_MARKER = Join-Path $work 'previous-started'
             $env:BOITIERTUBE_TEST_STARTUP_FAILURE = if ($failure) { '1' } else { '0' }
             $request = Join-Path $session 'request.json'
-            @{pid=2147483647;base=$base;executable=(Join-Path $app 'BoitierTube.exe');
-              previous=(Join-Path $base 'BoitierTube.exe');version='0.29.5';directory=$directory;
+            @{pid=2147483647;base=$base;executable=(Join-Path $app $launcher);
+              previous=(Join-Path $base $launcher);version='0.29.5';directory=$directory;
               portableRoot=$(if ($mode -eq 'portable') { $base } else { $null });timeoutSeconds=5
             } | ConvertTo-Json | Set-Content -LiteralPath $request
             $process = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-NonInteractive', '-File', "`"$script`"", '-Request', "`"$request`"") -PassThru
@@ -72,7 +73,7 @@ try {
                 if ((Get-Content -LiteralPath $pointer -Raw | ConvertFrom-Json).version -ne '0.29.5') { throw 'Version not activated' }
             }
             if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $hash) { throw 'User profile changed' }
-            if (-not (Test-Path -LiteralPath (Join-Path $base 'BoitierTube.exe'))) { throw 'Previous binary removed' }
+            if (-not (Test-Path -LiteralPath (Join-Path $base $launcher))) { throw 'Previous binary removed' }
             Write-Host "::notice::Update helper $mode failure=$failure PASS (profile and previous binary preserved)"
         }
     }

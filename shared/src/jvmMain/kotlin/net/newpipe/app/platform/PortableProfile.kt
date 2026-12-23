@@ -55,7 +55,7 @@ internal class PortableFilePreferences(private val file: File, private val befor
     private val lockChannel = FileChannel.open(PortableProfile.resolve(file.parentFile, ".portable-profile.lock").toPath(),
         StandardOpenOption.CREATE, StandardOpenOption.WRITE)
     private val sessionLock = try {
-        checkNotNull(lockChannel.tryLock()) { "Ce profil BoitierTube est déjà ouvert dans une autre instance." }
+        checkNotNull(lockChannel.tryLock()) { "Ce profil Boitier Youtube Media est déjà ouvert dans une autre instance." }
     } catch (error: Exception) { lockChannel.close(); throw error }
     private var values: Map<String, String> = try { load() } catch (error: Exception) {
         sessionLock.release(); lockChannel.close(); throw error
@@ -68,11 +68,11 @@ internal class PortableFilePreferences(private val file: File, private val befor
 
     private fun load(): Map<String, String> {
         if (!file.exists()) return emptyMap()
-        check(file.length() in 66..(4L * 1024 * 1024)) { "Le fichier des paramètres BoitierTube est incomplet ou trop volumineux." }
+        check(file.length() in 66..(4L * 1024 * 1024)) { "Le fichier des paramètres Boitier Youtube Media est incomplet ou trop volumineux." }
         val bytes = file.readBytes()
-        check(bytes[64] == '\n'.code.toByte()) { "Format de paramètres BoitierTube invalide." }
+        check(bytes[64] == '\n'.code.toByte()) { "Format de paramètres Boitier Youtube Media invalide." }
         val body = bytes.copyOfRange(65, bytes.size)
-        check(bytes.copyOfRange(0, 64).decodeToString() == digest(body)) { "Les paramètres BoitierTube sont endommagés." }
+        check(bytes.copyOfRange(0, 64).decodeToString() == digest(body)) { "Les paramètres Boitier Youtube Media sont endommagés." }
         val parsed = Json.parseToJsonElement(body.decodeToString(throwOnInvalidSequence = true)) as JsonObject
         check(parsed.size <= 4096)
         return parsed.mapValues { (key, value) ->
@@ -83,7 +83,7 @@ internal class PortableFilePreferences(private val file: File, private val befor
 
     private fun persist(next: Map<String, String>) {
         val bytes = JsonObject(next.mapValues { JsonPrimitive(it.value) }).toString().toByteArray(Charsets.UTF_8)
-        check(bytes.size <= 4 * 1024 * 1024) { "Les paramètres BoitierTube dépassent la taille autorisée." }
+        check(bytes.size <= 4 * 1024 * 1024) { "Les paramètres Boitier Youtube Media dépassent la taille autorisée." }
         val temp = Files.createTempFile(file.parentFile.toPath(), ".preferences-", ".staged")
         FileChannel.open(temp, StandardOpenOption.WRITE).use { channel ->
             val buffer = java.nio.ByteBuffer.wrap((digest(bytes) + "\n").toByteArray(Charsets.US_ASCII) + bytes)

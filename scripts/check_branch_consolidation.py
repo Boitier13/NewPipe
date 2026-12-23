@@ -59,7 +59,11 @@ def main():
         'shared/src/commonMain/kotlin/net/newpipe/app/theme/Color.kt',
         'shared/src/commonMain/kotlin/net/newpipe/app/theme/Typography.kt',
     ]:
-        assert (ROOT / path).read_bytes() == git('show', f'{initial}:{path}'), f'Arena identity/backup regression: {path}'
+        expected = git('show', f'{initial}:{path}')
+        if path == platform + 'JVMBackupRestoreActions.kt':
+            # Authorized permanent display-name change only; keep all backup mechanics identical.
+            expected = expected.replace(b'BoitierTube', b'Boitier Youtube Media')
+        assert (ROOT / path).read_bytes() == expected, f'Arena identity/backup regression: {path}'
     print('Arena identity and unchanged backup/UI files preserved byte-for-byte; recovery journal evolution is covered by tests.')
 
     portable_tip = next(b['tip'] for b in inventory['branches'] if b['name'] == 'arena/ae9cabd8-newpipe')

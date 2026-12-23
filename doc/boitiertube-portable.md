@@ -1,6 +1,7 @@
-# BoitierTube — profils privés et mode portable
+# Boitier Youtube Media — profils privés et mode portable
 
-Extraire **tout le ZIP officiel d’artefact**, puis ouvrir `Start-BoitierTube-Portable.cmd`.
+Extraire **tout le ZIP officiel d’artefact**, puis ouvrir **`Start-Boitier-Youtube-Media-Portable.cmd`**.
+L’ancien `Start-BoitierTube-Portable.cmd` reste présent comme alias compatible.
 Ne pas lancer depuis l’archive. Le dossier extrait doit être accessible en écriture.
 
 ## Profils indépendants de NewPipe
@@ -40,7 +41,7 @@ nouveau profil restent prioritaires. Les anciens fichiers ne sont ni déplacés 
 ## Précautions
 
 Le lanceur définit `BOITIERTUBE_PORTABLE_ROOT` uniquement pour son processus. Ne pas définir cette
-variable globalement. Un EXE lancé directement utilise le profil installé, pas le profil portable.
+variable globalement. Un EXE `Boitier Youtube Media.exe` lancé directement utilise le profil installé, pas le profil portable.
 Les paramètres des deux modes sont des fichiers `preferences.checked-json` distincts avec contrôle
 SHA-256 et publication atomique ; ce contrôle détecte la corruption, pas l’identité du propriétaire.
 Un profil inaccessible ou endommagé provoque une erreur, jamais un repli vers NewPipe.

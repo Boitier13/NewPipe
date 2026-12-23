@@ -747,7 +747,7 @@ class JVMDesktopDatabase(
                     stmt.getLong(0)
                 }
                 if (version !in 0L..9L) {
-                    throw DesktopBackupException("Cette version de sauvegarde n’est pas compatible avec BoitierTube.")
+                    throw DesktopBackupException("Cette version de sauvegarde n’est pas compatible avec Boitier Youtube Media.")
                 }
                 // Do not accept an unrelated, empty SQLite file as a NewPipe database.
                 for (table in listOf("subscriptions", "streams", "stream_history", "search_history")) {
